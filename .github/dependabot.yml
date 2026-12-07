@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait past the 7-day npm mirror hold before opening dependency bumps.
+    cooldown:
+      default-days: 8
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore"

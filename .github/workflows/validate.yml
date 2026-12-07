@@ -2,7 +2,6 @@ name: Validate
 
 # Skill validation. Supply-chain hardened: SHA-pinned actions,
 # npm ci --ignore-scripts from package-lock.json, harden-runner egress audit.
-# Keep aligned with neondatabase/agent-skills.
 
 on:
   pull_request:
@@ -11,6 +10,7 @@ on:
       - "scripts/**"
       - "package.json"
       - "package-lock.json"
+      - ".npmrc"
       - ".github/workflows/validate.yml"
   push:
     branches:
@@ -20,27 +20,33 @@ on:
       - "scripts/**"
       - "package.json"
       - "package-lock.json"
+      - ".npmrc"
       - ".github/workflows/validate.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  id-token: write
+permissions: {}
 
 jobs:
   validate:
     name: Validate
-    # Fork PRs cannot mint OIDC tokens, and the protected group cannot reach npmjs.
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('{"group":"neondatabase-protected-runner-group","labels":"linux-ubuntu-latest"}') }}
+    permissions:
+      contents: read
+      id-token: write
+    runs-on:
+      group: databricks-ghec-untrusted-runner-group
+      labels: linux-ubuntu-latest-untrusted-2core-8gb
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@05e31511f85b41b11d1cf0ef85d0992719546e2c # v2.21.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # Fork PRs cannot mint OIDC tokens.
       - name: Setup JFrog CLI with OIDC
         if: ${{ !github.event.pull_request.head.repo.fork }}
         id: setup-jfrog
@@ -49,24 +55,34 @@ jobs:
           JF_URL: https://databricks.jfrog.io
         with:
           oidc-provider-name: github-actions
-
-      - name: Configure npm registry (Databricks JFrog mirror)
-        if: ${{ !github.event.pull_request.head.repo.fork }}
-        run: |
-          cat > ~/.npmrc <<EOF
-          registry=https://databricks.jfrog.io/artifactory/api/npm/db-npm/
-          //databricks.jfrog.io/artifactory/api/npm/db-npm/:_authToken=${{ steps.setup-jfrog.outputs.oidc-token }}
-          always-auth=true
-          EOF
+          disable-auto-build-publish: true
+          disable-auto-evidence-collection: true
 
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "20"
           cache: "npm"
 
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        env:
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork == true }}
+          NODE_AUTH_TOKEN: ${{ steps.setup-jfrog.outputs.oidc-token }}
+        run: |
+          if [ "$IS_FORK" != "true" ]; then
+            if [ -z "$NODE_AUTH_TOKEN" ]; then
+              echo "::error::JFrog OIDC token is empty; cannot configure npm registry"
+              exit 1
+            fi
+            cfg="$RUNNER_TEMP/jfrog.npmrc"
+            cat > "$cfg" <<'EOF'
+          registry=https://databricks.jfrog.io/artifactory/api/npm/db-npm/
+          //databricks.jfrog.io/artifactory/api/npm/db-npm/:_authToken=${NODE_AUTH_TOKEN}
+          EOF
+            npm ci --ignore-scripts --userconfig "$cfg"
+          else
+            npm ci --ignore-scripts
+          fi
 
       - name: Run validation
         run: npm run validate:ci
