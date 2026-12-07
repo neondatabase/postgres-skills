@@ -11,15 +11,14 @@ const skillsRefBin = path.join(repoRoot, "node_modules", ".bin", "skills-ref");
 
 // Antigravity reads only the first 24,000 bytes of a SKILL.md body (the text
 // after the YAML frontmatter) and truncates the rest. Keep every body under
-// this limit by moving detail into references/*.md files.
+// this limit so downstream consumers (including agent-skills) stay within it.
 const MAX_BODY_BYTES = 24_000;
 
-// --size-only skips skills-ref, so the pre-commit hook can run the size check
-// quickly.
-const sizeOnly = process.argv.includes("--size-only");
-
 async function checkBodySize(skillDir) {
-  const text = await fs.readFile(path.join(repoRoot, skillDir, "SKILL.md"), "utf8");
+  const text = await fs.readFile(
+    path.join(repoRoot, skillDir, "SKILL.md"),
+    "utf8",
+  );
   const match = text.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
   const body = match ? text.slice(match[0].length) : text;
   const bytes = Buffer.byteLength(body, "utf8");
@@ -59,9 +58,6 @@ async function main() {
   }
   if (oversized) {
     process.exit(1);
-  }
-  if (sizeOnly) {
-    return;
   }
 
   for (const skillDir of skillDirs) {

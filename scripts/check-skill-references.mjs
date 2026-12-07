@@ -23,20 +23,21 @@
  *   node scripts/check-skill-references.mjs --skill X  # one skill
  */
 
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import process from 'node:process';
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import process from "node:process";
 
 const REPO_ROOT = process.cwd();
-const SKILLS_ROOT = path.join(REPO_ROOT, 'skills');
+const SKILLS_ROOT = path.join(REPO_ROOT, "skills");
 
 // Directories that are never part of a skill's authored content.
-const SKIP_DIRS = new Set(['node_modules', '.git']);
+const SKIP_DIRS = new Set(["node_modules", ".git"]);
 
-const MD_LINK_RE = /!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+const MD_LINK_RE =
+  /!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 
 function isMarkdown(file) {
-  return file.toLowerCase().endsWith('.md');
+  return file.toLowerCase().endsWith(".md");
 }
 
 async function walk(dir) {
@@ -60,7 +61,7 @@ async function walk(dir) {
 function extractLinks(markdown) {
   const links = [];
   for (const m of markdown.matchAll(MD_LINK_RE)) {
-    const t = m[1].trim().replace(/^<|>$/g, '');
+    const t = m[1].trim().replace(/^<|>$/g, "");
     if (t) links.push(t);
   }
   return links;
@@ -72,12 +73,12 @@ function extractLinks(markdown) {
  * a URL/absolute path pointing outside the skill).
  */
 function resolveToSkillFile(rawLink, fromFileAbs, skillDir, skillName) {
-  const link = rawLink.split('#')[0].split('?')[0].trim();
-  if (!link || link.startsWith('#')) return null;
+  const link = rawLink.split("#")[0].split("?")[0].trim();
+  if (!link || link.startsWith("#")) return null;
 
   const marker = `skills/${skillName}/`;
   const isUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(link);
-  const isSiteAbsolute = link.startsWith('/');
+  const isSiteAbsolute = link.startsWith("/");
 
   if (isUrl || isSiteAbsolute) {
     const idx = link.indexOf(marker);
@@ -88,20 +89,24 @@ function resolveToSkillFile(rawLink, fromFileAbs, skillDir, skillName) {
 
   const resolved = path.resolve(path.dirname(fromFileAbs), link);
   const rel = path.relative(skillDir, resolved);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) return null; // escapes the skill
+  if (rel.startsWith("..") || path.isAbsolute(rel)) return null; // escapes the skill
   return resolved;
 }
 
 async function checkSkill(skillName) {
   const skillDir = path.join(SKILLS_ROOT, skillName);
-  const skillMd = path.join(skillDir, 'SKILL.md');
+  const skillMd = path.join(skillDir, "SKILL.md");
   const problems = [];
   const ignoredOrphans = [];
 
   try {
     await fs.access(skillMd);
   } catch {
-    return { skillName, problems: ['no SKILL.md at skill root'], ignoredOrphans };
+    return {
+      skillName,
+      problems: ["no SKILL.md at skill root"],
+      ignoredOrphans,
+    };
   }
 
   const { files: allFiles, dirs: allDirs } = await walk(skillDir);
@@ -116,7 +121,7 @@ async function checkSkill(skillName) {
     if (!isMarkdown(file)) continue; // only markdown carries onward links
     let content;
     try {
-      content = await fs.readFile(file, 'utf8');
+      content = await fs.readFile(file, "utf8");
     } catch {
       continue;
     }
@@ -135,7 +140,9 @@ async function checkSkill(skillName) {
       // A missing target only fails when it looks like a markdown reference file;
       // missing non-markdown targets (e.g. .env.example) are left to other tooling.
       if (isMarkdown(abs)) {
-        problems.push(`broken reference in ${path.relative(skillDir, file)}: ${link}`);
+        problems.push(
+          `broken reference in ${path.relative(skillDir, file)}: ${link}`,
+        );
       }
     }
   }
@@ -146,7 +153,9 @@ async function checkSkill(skillName) {
     if (reached.has(abs)) continue;
     const rel = path.relative(skillDir, f);
     if (isMarkdown(f)) {
-      problems.push(`orphan markdown file (not reachable from SKILL.md): ${rel}`);
+      problems.push(
+        `orphan markdown file (not reachable from SKILL.md): ${rel}`,
+      );
     } else {
       ignoredOrphans.push(rel);
     }
@@ -157,8 +166,10 @@ async function checkSkill(skillName) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const jsonMode = args.includes('--json');
-  const skillArg = args.includes('--skill') ? args[args.indexOf('--skill') + 1] : null;
+  const jsonMode = args.includes("--json");
+  const skillArg = args.includes("--skill")
+    ? args[args.indexOf("--skill") + 1]
+    : null;
 
   let entries;
   try {
@@ -180,11 +191,11 @@ async function main() {
   if (jsonMode) {
     console.log(JSON.stringify(results, null, 2));
   } else {
-    console.log('Skill reference-graph check\n');
+    console.log("Skill reference-graph check\n");
     for (const r of results) {
       const note = r.ignoredOrphans.length
         ? `  (${r.ignoredOrphans.length} non-markdown file(s) not linked, ignored)`
-        : '';
+        : "";
       if (r.problems.length === 0) {
         console.log(`  [OK]   ${r.skillName}${note}`);
       } else {
@@ -201,12 +212,15 @@ async function main() {
         `\n[FAIL] ${failed.length} skill(s) have unreachable or broken references.\n` +
           `Every markdown reference file must be reachable from SKILL.md via a link\n` +
           `(relative path, full neon.com URL, or GitHub blob URL). Fix by linking the\n` +
-          `file from the graph, or delete it if it's no longer used.`
+          `file from the graph, or delete it if it's no longer used.`,
       );
     }
     process.exit(1);
   }
-  if (!jsonMode) console.log(`\n[OK] All ${results.length} skill(s) have a fully-linked reference graph.`);
+  if (!jsonMode)
+    console.log(
+      `\n[OK] All ${results.length} skill(s) have a fully-linked reference graph.`,
+    );
 }
 
 await main();

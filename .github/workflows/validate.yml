@@ -7,20 +7,20 @@ name: Validate
 on:
   pull_request:
     paths:
-      - 'skills/**'
-      - 'scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/validate.yml'
+      - "skills/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/validate.yml"
   push:
     branches:
       - main
     paths:
-      - 'skills/**'
-      - 'scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/validate.yml'
+      - "skills/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/validate.yml"
   workflow_dispatch:
 
 permissions:

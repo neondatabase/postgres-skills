@@ -143,8 +143,22 @@ If the skill requires network access, instruct users to add required domains at 
 
 ### Validation
 
-Use the skills-ref tool to validate your skills:
+Before opening a PR, run the same checks as CI:
 
 ```bash
-skills-ref validate ./my-skill
+npm run validate:ci
+npm run validate:links
 ```
+
+To validate a single skill directly:
+
+```bash
+npx skills-ref validate ./skills/postgres-best-practices
+```
+
+## CI/CD
+
+This repo shares its hardened CI pipeline with [neondatabase/agent-skills](https://github.com/neondatabase/agent-skills) and [neondatabase/neon-for-agent-platforms](https://github.com/neondatabase/neon-for-agent-platforms):
+
+- `.github/workflows/validate.yml` (`npm run validate:ci`): validates every skill under `skills/` with `skills-ref`, enforces the 24,000-byte `SKILL.md` body limit, and verifies every reference file under `references/` is linked from `SKILL.md`.
+- `.github/workflows/check-links.yml` (`npm run validate:links`): verifies external HTTP(S) links in `skills/**/*.md` on PRs, pushes to `main`, and a daily schedule.

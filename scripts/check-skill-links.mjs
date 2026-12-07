@@ -27,9 +27,11 @@ const SKIP_DIRS = new Set(["node_modules", ".git"]);
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 15_000;
 const MAX_RETRIES = 2;
-const USER_AGENT = "Mozilla/5.0 (compatible; NeonSkillLinkChecker/1.0; +https://neon.com)";
+const USER_AGENT =
+  "Mozilla/5.0 (compatible; NeonSkillLinkChecker/1.0; +https://neon.com)";
 
-const MD_LINK_RE = /!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+const MD_LINK_RE =
+  /!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 const AUTOLINK_RE = /<(https?:\/\/[^>\s]+)>/g;
 
 const PLACEHOLDER_HOSTS = new Set([
@@ -51,7 +53,11 @@ function isPlaceholderUrl(raw) {
     return true;
   }
   const host = parsed.hostname.toLowerCase();
-  return PLACEHOLDER_HOSTS.has(host) || host.endsWith(".example.com") || host.endsWith(".local");
+  return (
+    PLACEHOLDER_HOSTS.has(host) ||
+    host.endsWith(".example.com") ||
+    host.endsWith(".local")
+  );
 }
 
 /**
@@ -89,7 +95,7 @@ function stripCodePreservingLines(markdown) {
 }
 
 /** Returns { url, line } entries for every HTTP(S) markdown link in `markdown`. */
-export function extractHttpLinks(markdown) {
+function extractHttpLinks(markdown) {
   const stripped = stripCodePreservingLines(markdown);
   const lines = stripped.split("\n");
   const found = [];
@@ -131,14 +137,19 @@ function extractNpmPackageName(rawUrl) {
   const host = parsed.hostname.toLowerCase();
   const segments = parsed.pathname.split("/").filter(Boolean);
 
-  if ((host === "www.npmjs.com" || host === "npmjs.com") && segments[0] === "package") {
+  if (
+    (host === "www.npmjs.com" || host === "npmjs.com") &&
+    segments[0] === "package"
+  ) {
     const rest = segments.slice(1);
     if (rest.length === 0) return null;
-    if (rest[0].startsWith("@") && rest.length >= 2) return `${rest[0]}/${rest[1]}`;
+    if (rest[0].startsWith("@") && rest.length >= 2)
+      return `${rest[0]}/${rest[1]}`;
     return rest[0];
   }
   if (host === "registry.npmjs.org" && segments.length >= 1) {
-    if (segments[0].startsWith("@") && segments.length >= 2) return `${segments[0]}/${segments[1]}`;
+    if (segments[0].startsWith("@") && segments.length >= 2)
+      return `${segments[0]}/${segments[1]}`;
     return segments[0];
   }
   return null;
@@ -161,11 +172,9 @@ async function walkMarkdown(dir) {
 async function requestOnce(url, method) {
   const headers = {
     "user-agent": USER_AGENT,
-    accept: "text/html,application/xhtml+xml,application/json,text/markdown,text/plain,*/*;q=0.8",
+    accept:
+      "text/html,application/xhtml+xml,application/json,text/markdown,text/plain,*/*;q=0.8",
   };
-  if (process.env.GITHUB_TOKEN && new URL(url).hostname === "api.github.com") {
-    headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  }
   const response = await fetch(url, {
     method,
     headers,
@@ -194,13 +203,21 @@ async function checkSingleEndpoint(url, methodFirst = "HEAD") {
       let result = await requestOnce(url, methodFirst);
       if (
         methodFirst === "HEAD" &&
-        (result.status === 400 || result.status === 403 || result.status === 405 || result.status === 501)
+        (result.status === 400 ||
+          result.status === 403 ||
+          result.status === 405 ||
+          result.status === 501)
       ) {
         result = await requestOnce(url, "GET");
       }
       lastResult = result;
       if (result.status >= 200 && result.status < 300) {
-        return { ok: true, status: result.status, finalUrl: result.finalUrl, networkError: false };
+        return {
+          ok: true,
+          status: result.status,
+          finalUrl: result.finalUrl,
+          networkError: false,
+        };
       }
       if (!isRetryableStatus(result.status)) {
         return {
@@ -217,7 +234,12 @@ async function checkSingleEndpoint(url, methodFirst = "HEAD") {
           const result = await requestOnce(url, "GET");
           lastResult = result;
           if (result.status >= 200 && result.status < 300) {
-            return { ok: true, status: result.status, finalUrl: result.finalUrl, networkError: false };
+            return {
+              ok: true,
+              status: result.status,
+              finalUrl: result.finalUrl,
+              networkError: false,
+            };
           }
           if (!isRetryableStatus(result.status)) {
             return {
@@ -229,7 +251,8 @@ async function checkSingleEndpoint(url, methodFirst = "HEAD") {
             };
           }
         } catch (getError) {
-          lastError = getError instanceof Error ? getError.message : String(getError);
+          lastError =
+            getError instanceof Error ? getError.message : String(getError);
         }
       } else {
         lastError = error instanceof Error ? error.message : String(error);
@@ -241,19 +264,27 @@ async function checkSingleEndpoint(url, methodFirst = "HEAD") {
     ok: false,
     status: lastResult?.status ?? null,
     finalUrl: lastResult?.finalUrl ?? null,
-    error: lastResult ? `HTTP ${lastResult.status}` : (lastError ?? "request failed"),
+    error: lastResult
+      ? `HTTP ${lastResult.status}`
+      : (lastError ?? "request failed"),
     networkError: lastResult === null,
   };
 }
 
 async function checkNpmPackage(originalUrl, pkgName) {
-  const registryResult = await checkSingleEndpoint(`https://registry.npmjs.org/${pkgName}`, "GET");
+  const registryResult = await checkSingleEndpoint(
+    `https://registry.npmjs.org/${pkgName}`,
+    "GET",
+  );
   if (!registryResult.networkError) {
     return { url: originalUrl, ...registryResult };
   }
   // Fall back to jsDelivr's public npm metadata endpoint when direct
   // registry.npmjs.org egress is blocked on restricted CI runners.
-  const fallback = await checkSingleEndpoint(`https://data.jsdelivr.com/v1/packages/npm/${pkgName}`, "GET");
+  const fallback = await checkSingleEndpoint(
+    `https://data.jsdelivr.com/v1/packages/npm/${pkgName}`,
+    "GET",
+  );
   return { url: originalUrl, ...fallback };
 }
 
@@ -276,28 +307,25 @@ async function mapLimit(items, limit, fn) {
       results[index] = await fn(items[index]);
     }
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, () => worker()),
+  );
   return results;
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const jsonMode = args.includes("--json");
-  const skillArg = args.includes("--skill") ? args[args.indexOf("--skill") + 1] : null;
-
   let entries;
   try {
     entries = await fs.readdir(SKILLS_ROOT, { withFileTypes: true });
   } catch (error) {
     console.error(`Failed to read skills directory: ${error.message}`);
-    process.exit(2);
+    process.exit(1);
   }
 
-  let skillNames = entries
+  const skillNames = entries
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
     .sort((a, b) => a.localeCompare(b));
-  if (skillArg) skillNames = skillNames.filter((n) => n === skillArg);
 
   const occurrences = new Map();
   for (const name of skillNames) {
@@ -319,26 +347,20 @@ async function main() {
     .filter((item) => !item.ok)
     .map((item) => ({ ...item, locations: occurrences.get(item.url) ?? [] }));
 
-  if (jsonMode) {
-    console.log(JSON.stringify({ checked: urls.length, broken }, null, 2));
-  } else {
-    console.log(`Skill external link check (${urls.length} unique URL(s) across ${skillNames.length} skill(s))\n`);
-    for (const item of broken) {
-      console.log(`  [FAIL] ${item.url}  (${item.error})`);
-      for (const loc of item.locations) console.log(`           - ${loc}`);
-    }
+  console.log(
+    `Skill external link check (${urls.length} unique URL(s) across ${skillNames.length} skill(s))\n`,
+  );
+  for (const item of broken) {
+    console.log(`  [FAIL] ${item.url}  (${item.error})`);
+    for (const loc of item.locations) console.log(`           - ${loc}`);
   }
 
   if (broken.length > 0) {
-    if (!jsonMode) {
-      console.error(`\n[FAIL] ${broken.length} broken link(s) found.`);
-    }
+    console.error(`\n[FAIL] ${broken.length} broken link(s) found.`);
     process.exit(1);
   }
 
-  if (!jsonMode) console.log(`[OK] All ${urls.length} unique link(s) resolved with 2xx.`);
+  console.log(`[OK] All ${urls.length} unique link(s) resolved with 2xx.`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  await main();
-}
+await main();

@@ -7,18 +7,18 @@ name: Check Skill Links
 on:
   pull_request:
     paths:
-      - 'skills/**'
-      - 'scripts/check-skill-links.mjs'
-      - '.github/workflows/check-links.yml'
+      - "skills/**"
+      - "scripts/check-skill-links.mjs"
+      - ".github/workflows/check-links.yml"
   push:
     branches:
       - main
     paths:
-      - 'skills/**'
-      - 'scripts/check-skill-links.mjs'
-      - '.github/workflows/check-links.yml'
+      - "skills/**"
+      - "scripts/check-skill-links.mjs"
+      - ".github/workflows/check-links.yml"
   schedule:
-    - cron: '20 6 * * *'
+    - cron: "20 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,4 @@ jobs:
           node-version: "20"
 
       - name: Check external links in skills
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-skill-links.mjs
