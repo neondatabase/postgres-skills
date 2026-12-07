@@ -15,6 +15,13 @@
     "claude-code"
   ],
   "scripts": {
-    "fmt": "npx prettier --write ."
+    "fmt": "npx prettier --write .",
+    "validate:skills": "node scripts/validate-skills.mjs",
+    "validate:references": "node scripts/check-skill-references.mjs",
+    "validate:links": "node scripts/check-skill-links.mjs",
+    "validate:ci": "npm run validate:skills && npm run validate:references"
+  },
+  "devDependencies": {
+    "skills-ref": "0.1.5"
   }
 }

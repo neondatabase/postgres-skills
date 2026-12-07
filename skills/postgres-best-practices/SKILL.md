@@ -25,18 +25,18 @@ Source: [postgresql.org/support/versioning](https://www.postgresql.org/support/v
 
 ## References
 
-| Area                    | Resource                                | When to Use                                                        |
-| ----------------------- | --------------------------------------- | ------------------------------------------------------------------ |
-| Schema Design           | `references/schema-design.md`           | Designing tables, choosing data types, normalizing, partitioning   |
-| Indexing                | `references/indexing.md`                | Choosing index types, composite indexes, partial/covering indexes  |
-| Query Optimization      | `references/query-optimization.md`      | Reading EXPLAIN ANALYZE, fixing bottlenecks, planner tuning        |
-| Query Patterns          | `references/query-patterns.md`          | CTEs, window functions, lateral joins, UPSERT, JSONB, anti-patterns|
-| Performance Diagnostics | `references/performance-diagnostics.md` | pg_stat views, lock analysis, VACUUM, connection management        |
-| Logical Replication     | `references/logical-replication.md`     | Pub/sub replication, live migrations, CDC                          |
-| Hot Standby             | `references/hot-standby.md`             | Streaming replication, read replicas, failover                     |
-| Transaction Isolation   | `references/transaction-isolation.md`   | Isolation levels, lost updates, serialization failures, retry logic |
-| Backup & Restore        | `references/backup-restore.md`          | pg_dump/pg_restore, pg_basebackup, PITR, recovery                 |
-| Security & Roles        | `references/security-roles.md`          | Privileges, RLS, pg_hba.conf, authentication, SSL                 |
-| Bulk Data Loading       | `references/bulk-loading.md`            | COPY patterns, ETL staging, optimizing large loads, batch ops      |
-| Connection Pooling      | `references/connection-pooling.md`      | PgBouncer config, pool modes, prepared statements, sizing          |
-| Major Version Upgrades  | `references/major-version-upgrades.md`  | pg_upgrade, logical replication migration, pre/post checklists     |
+| Area                    | Resource                                                                        | When to Use                                                         |
+| ----------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Schema Design           | [`references/schema-design.md`](references/schema-design.md)                    | Designing tables, choosing data types, normalizing, partitioning    |
+| Indexing                | [`references/indexing.md`](references/indexing.md)                              | Choosing index types, composite indexes, partial/covering indexes   |
+| Query Optimization      | [`references/query-optimization.md`](references/query-optimization.md)          | Reading EXPLAIN ANALYZE, fixing bottlenecks, planner tuning         |
+| Query Patterns          | [`references/query-patterns.md`](references/query-patterns.md)                  | CTEs, window functions, lateral joins, UPSERT, JSONB, anti-patterns |
+| Performance Diagnostics | [`references/performance-diagnostics.md`](references/performance-diagnostics.md)| pg_stat views, lock analysis, VACUUM, connection management         |
+| Logical Replication     | [`references/logical-replication.md`](references/logical-replication.md)        | Pub/sub replication, live migrations, CDC                           |
+| Hot Standby             | [`references/hot-standby.md`](references/hot-standby.md)                        | Streaming replication, read replicas, failover                      |
+| Transaction Isolation   | [`references/transaction-isolation.md`](references/transaction-isolation.md)    | Isolation levels, lost updates, serialization failures, retry logic |
+| Backup & Restore        | [`references/backup-restore.md`](references/backup-restore.md)                  | pg_dump/pg_restore, pg_basebackup, PITR, recovery                   |
+| Security & Roles        | [`references/security-roles.md`](references/security-roles.md)                  | Privileges, RLS, pg_hba.conf, authentication, SSL                   |
+| Bulk Data Loading       | [`references/bulk-loading.md`](references/bulk-loading.md)                      | COPY patterns, ETL staging, optimizing large loads, batch ops       |
+| Connection Pooling      | [`references/connection-pooling.md`](references/connection-pooling.md)          | PgBouncer config, pool modes, prepared statements, sizing           |
+| Major Version Upgrades  | [`references/major-version-upgrades.md`](references/major-version-upgrades.md)  | pg_upgrade, logical replication migration, pre/post checklists      |
