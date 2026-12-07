@@ -1,8 +1,7 @@
 name: Check Skill Links
 
 # Verifies every external HTTP(S) link in skills/**/*.md resolves to a live page.
-# Zero-dependency Node script; no npm install required. Keep aligned with
-# neondatabase/agent-skills.
+# Zero-dependency Node script; no npm install required.
 
 on:
   pull_request:

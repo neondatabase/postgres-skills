@@ -1,7 +1,5 @@
 version: 2
 updates:
-  # Keep pinned GitHub Action SHAs current (Dependabot updates the SHA and the
-  # trailing version comment together).
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -10,11 +8,13 @@ updates:
     commit-message:
       prefix: "ci"
 
-  # npm dependencies (source of truth is package-lock.json / npm ci in CI).
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    # Wait past the 7-day npm mirror hold before opening dependency bumps.
+    cooldown:
+      default-days: 8
     open-pull-requests-limit: 10
     commit-message:
       prefix: "chore"

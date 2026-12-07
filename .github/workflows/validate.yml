@@ -2,7 +2,6 @@ name: Validate
 
 # Skill validation. Supply-chain hardened: SHA-pinned actions,
 # npm ci --ignore-scripts from package-lock.json, harden-runner egress audit.
-# Keep aligned with neondatabase/agent-skills.
 
 on:
   pull_request:
@@ -47,6 +46,7 @@ jobs:
         with:
           persist-credentials: false
 
+      # Fork PRs cannot mint OIDC tokens.
       - name: Setup JFrog CLI with OIDC
         if: ${{ !github.event.pull_request.head.repo.fork }}
         id: setup-jfrog
@@ -78,9 +78,7 @@ jobs:
             cat > "$cfg" <<'EOF'
           registry=https://databricks.jfrog.io/artifactory/api/npm/db-npm/
           //databricks.jfrog.io/artifactory/api/npm/db-npm/:_authToken=${NODE_AUTH_TOKEN}
-          always-auth=true
           EOF
-            trap 'rm -f "$cfg"' EXIT
             npm ci --ignore-scripts --userconfig "$cfg"
           else
             npm ci --ignore-scripts
