@@ -337,7 +337,7 @@ host      all         all         0.0.0.0/0       reject
 |--------|----------|----------|
 | `scram-sha-256` | Strong | **Recommended default** — salted challenge-response |
 | `md5` | Weak | Legacy — **deprecated in PG18** (warns when an md5 password is set). PG19 also warns after every successful md5 login; `md5_password_warnings = off` silences both |
-| `oauth` | Strong | PG18+: OAuth 2.0 bearer tokens, checked by a validator library loaded through `oauth_validator_libraries` (server built `--with-libcurl`) |
+| `oauth` | Strong | PG18+: OAuth 2.0 bearer tokens, checked by a validator library loaded through `oauth_validator_libraries`. libpq's built-in client flow needs a libpq built `--with-libcurl` |
 | `cert` | Strong | Client certificate (mutual TLS) |
 | `peer` | Strong | Local connections — maps OS user to PG role |
 | `ident` | Moderate | TCP — maps OS user via ident server |

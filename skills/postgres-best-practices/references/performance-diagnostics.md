@@ -331,7 +331,7 @@ WHERE NOT bl.granted AND kl.granted;
 | `RowShareLock` | SELECT FOR UPDATE/SHARE | ExclusiveLock, AccessExclusiveLock |
 | `RowExclusiveLock` | INSERT, UPDATE, DELETE | ShareLock, ShareRowExclusiveLock, ExclusiveLock, AccessExclusiveLock |
 | `ShareLock` | CREATE INDEX (non-concurrent) | RowExclusiveLock and above |
-| `AccessExclusiveLock` | ALTER TABLE, DROP TABLE, VACUUM FULL, REPACK (except the final swap of `REPACK (CONCURRENTLY)`, which holds it only briefly) | Everything |
+| `AccessExclusiveLock` | ALTER TABLE, DROP TABLE, VACUUM FULL, REPACK (`REPACK (CONCURRENTLY)` takes it only for the final swap) | Everything |
 
 **PG19 renamed buffer wait events.** The wait event type `BufferPin` is now `Buffer`, the event `BufferPin` is now `BufferCleanup`, and the `LWLock` event `BufferContent` is replaced by `BufferShared`, `BufferShareExclusive`, and `BufferExclusive` under `Buffer`. Monitoring that filters `pg_stat_activity.wait_event_type` or `wait_event` on the old names finds nothing on PG19; list the current names with `SELECT type, name FROM pg_wait_events WHERE type = 'Buffer'`.
 
@@ -403,8 +403,8 @@ ALTER TABLE hot_table SET (
 -- 20% of their rows to be dead (server default 100,000,000; -1 removes the cap)
 ALTER TABLE hot_table SET (autovacuum_vacuum_max_threshold = 1000000);
 
--- PG19+: vacuum this table's indexes with parallel autovacuum workers
--- (needs autovacuum_max_parallel_workers > 0; the default 0 turns it off)
+-- PG19+: vacuum this table's indexes with up to 4 parallel autovacuum workers
+-- (capped by autovacuum_max_parallel_workers, whose default 0 turns it off)
 ALTER TABLE hot_table SET (autovacuum_parallel_workers = 4);
 ```
 
@@ -416,7 +416,7 @@ When checking whether autovacuum should have run, the threshold is `autovacuum_v
 - **VACUUM/ANALYZE processes inheritance children by default**: Use `VACUUM (ONLY) tablename` for old behavior (parent table only).
 
 **PG19 autovacuum changes:**
-- **Parallel index vacuuming**: an autovacuum worker can process a table's indexes with parallel workers during the index vacuuming and cleanup phases. `autovacuum_max_parallel_workers` sets the per-worker ceiling (default `0`, off), the `autovacuum_parallel_workers` storage parameter sets it per table, and `max_parallel_workers` still limits the total. It helps tables with several large indexes.
+- **Parallel index vacuuming**: an autovacuum worker can process a table's indexes with parallel workers during the index vacuuming and cleanup phases. `autovacuum_max_parallel_workers` sets the per-worker ceiling (default `0`, off), the `autovacuum_parallel_workers` storage parameter can lower it per table (`0` turns it off), and `max_parallel_workers` still limits the total. It helps tables with several large indexes.
 - **Prioritization**: a score now decides the order in which autovacuum processes tables. `pg_stat_autovacuum_scores` shows each table's score and the `do_vacuum`, `do_analyze`, and `for_wraparound` flags; the `autovacuum_*_score_weight` settings tune the weighting.
 
 ```sql

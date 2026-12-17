@@ -241,9 +241,9 @@ Changed behavior to plan for:
 | Change in PG19 | What to do |
 |----------------|------------|
 | `jit` defaults to `off` | Analytical queries that relied on JIT can slow down. Compare them with `SET jit = on` and set it per role or database where it helps |
-| `default_toast_compression` defaults to `lz4` | Only newly written values change; existing pglz data stays readable |
+| `default_toast_compression` defaults to `lz4` (when the server is built with lz4) | Only newly written values change; existing pglz data stays readable |
 | `standard_conforming_strings` is always `on`; `escape_string_warning` is removed | Use `E'...'` for backslash escapes. Remove `escape_string_warning` from config files. Dumps made by a pre-19 `pg_dump` with `standard_conforming_strings = off` won't load, so dump with PG19's `pg_dump` |
-| `max_locks_per_transaction` default rises from 64 to 128 | Uses more shared memory; an explicit setting is kept |
+| `max_locks_per_transaction` default rises from 64 to 128 | Lock table sizing changed, so 128 holds what 64 used to. Double any explicit setting carried over from an older version |
 | A warning follows every successful md5 password login | Move roles to SCRAM (`security-roles.md`); `md5_password_warnings = off` silences it meanwhile |
 | Wait event type `BufferPin` is now `Buffer`, and event `BufferPin` is now `BufferCleanup` | Update monitoring that filters `pg_stat_activity.wait_event_type` or `wait_event` on the old names (`performance-diagnostics.md`) |
 
