@@ -246,6 +246,10 @@ Changed behavior to plan for:
 | `max_locks_per_transaction` default rises from 64 to 128 | Lock table sizing changed, so 128 holds what 64 used to. Double any explicit setting carried over from an older version |
 | A warning follows every successful md5 password login | Move roles to SCRAM (`security-roles.md`); `md5_password_warnings = off` silences it meanwhile |
 | Wait event type `BufferPin` is now `Buffer`, and event `BufferPin` is now `BufferCleanup` | Update monitoring that filters `pg_stat_activity.wait_event_type` or `wait_event` on the old names (`performance-diagnostics.md`) |
+| `pg_stat_subscription_stats.sync_error_count` is renamed `sync_table_error_count`; sequence sync errors are counted in `sync_seq_error_count` | Update monitoring queries that read the old column |
+| `io_workers` is removed; the I/O worker pool now scales between `io_min_workers` and `io_max_workers` (with `io_worker_idle_timeout` and `io_worker_launch_interval`) | Replace `io_workers` in config files with `io_min_workers`/`io_max_workers` |
+| Full text search and `pg_trgm` classify characters with the database's locale provider instead of libc | On databases using the ICU or builtin provider (especially with `LC_CTYPE` `C`), reindex full text search and `pg_trgm` indexes after `pg_upgrade` and recompute stored `tsvector` values |
+| Parallel vacuum leader and workers share one cost-based delay budget | `VACUUM` with parallel workers and cost-based delay enabled can run slower than before |
 
 ### 4. Take a Full Backup
 
