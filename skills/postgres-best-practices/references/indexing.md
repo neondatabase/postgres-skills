@@ -44,12 +44,11 @@ CREATE INDEX idx_name_trgm ON users USING gin(name gin_trgm_ops);
 -- Matches: WHERE name ILIKE '%pattern%'
 ```
 
-**Operator class tip**: For JSONB, `jsonb_path_ops` is 2-3x smaller than the default `jsonb_ops` but only supports `@>` (containment). Use it when you only need containment queries:
+**Operator class tip**: For JSONB, `jsonb_path_ops` is usually smaller than `jsonb_ops` and supports `@>`, `@?` and `@@`. Use `jsonb_ops` for key existence tests such as `?`.
 
 ```sql
 CREATE INDEX idx_events_gin_path ON events USING gin(payload jsonb_path_ops);
--- Only supports: WHERE payload @> '{"type": "click"}'
--- Does NOT support: WHERE payload ? 'type'
+-- Matches: WHERE payload @> '{"type": "click"}'
 ```
 
 **Stored generated column for FTS**:
@@ -265,7 +264,7 @@ FROM pg_stat_user_indexes
 ORDER BY pg_relation_size(indexrelid) DESC;
 ```
 
-## Finding Unused Indexes
+## Finding Unused Index Candidates
 
 ```sql
 SELECT
@@ -275,13 +274,13 @@ SELECT
     pg_size_pretty(pg_relation_size(indexrelid)) AS index_size,
     idx_scan AS times_used
 FROM pg_stat_user_indexes
+JOIN pg_index USING (indexrelid)
 WHERE idx_scan = 0
-    AND indexrelname NOT LIKE '%_pkey'   -- exclude primary keys
-    AND indexrelname NOT LIKE '%unique%' -- exclude unique constraints
+    AND NOT indisunique AND NOT indisexclusion
 ORDER BY pg_relation_size(indexrelid) DESC;
 ```
 
-Reset statistics after a representative period: `SELECT pg_stat_reset();`
+Check that the statistics cover a representative workload, including infrequent jobs, before dropping an index.
 
 ## Finding Duplicate Indexes
 

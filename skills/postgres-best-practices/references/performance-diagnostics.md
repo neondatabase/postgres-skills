@@ -93,7 +93,7 @@ SELECT * FROM pgstattuple('orders');
 
 ## Index Health Diagnostics
 
-### Unused Indexes (Wasting Space and Slowing Writes)
+### Indexes with No Recorded Scans
 
 ```sql
 SELECT
@@ -103,8 +103,9 @@ SELECT
     pg_size_pretty(pg_relation_size(indexrelid)) AS index_size,
     idx_scan AS times_used
 FROM pg_stat_user_indexes
+JOIN pg_index USING (indexrelid)
 WHERE idx_scan = 0
-    AND indexrelname NOT LIKE '%_pkey'   -- exclude primary keys
+    AND NOT indisunique AND NOT indisexclusion
 ORDER BY pg_relation_size(indexrelid) DESC;
 ```
 
